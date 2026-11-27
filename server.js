@@ -1,15 +1,35 @@
-import http from "http";
 import express from "express";
-import { json } from "stream/consumers";
-import { nextTick } from "process";
-
+import helmet from "helmet";
+import cors from 'cors';
+import rateLimit from "express-rate-limit";
 
 const app = express();
 const port = 3000;
+const rateLimitSeconds = 30;
 
 const router = express.Router();
 
-app.use(express.json())
+const limiter = rateLimit({
+    windowMs: rateLimitSeconds * 1000, // seconds to ms conversion
+    limit: 100,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+        status: 429,
+        error: 'Too many requests, please try again later.',
+    },
+});
+
+
+app.use(helmet());
+app.use(cors({
+
+    origin: `http://localhost:${port}`,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+
+}));
+app.use(limiter);
+app.use(express.json({limit:'10kb'}));
 
 app.use((req,res,next) => {
     const timestamp = new Date().toISOString();
@@ -55,7 +75,7 @@ router.post("/", (req, res) => {
     const {make,model,year,price} = req.body;
 
     if (!make || !model || !year || !price) {
-        res.status(400).json({error:"Missing Fields"})
+        return res.status(400).json({error:"Missing Fields"})
     }
 
     const newCar = {
@@ -74,7 +94,7 @@ router.post("/", (req, res) => {
 router.put("/:id", (req,res) => {
 
     const id = req.params.id;
-    const carIndex = cars.findIndex((c) => c.id === id);
+    const carIndex = cars.findIndex((c) => c.id === Number(id));
 
     if(carIndex === -1) {
         res.status(404).send("Car not found!");
@@ -87,7 +107,7 @@ router.put("/:id", (req,res) => {
     if(year) {cars[carIndex].year = Number(year);}
     if(price) {cars[carIndex].price = Number(price);}
 
-    res.json(car[carIndex]);
+    res.json(cars[carIndex]);
 
 });
 
@@ -99,9 +119,9 @@ router.delete("/:id", (req,res) => {
         return res.status(404).send("Car not found!");
     }
 
-    cars.splice(car);
+    const deleted = cars.splice(carIndex,1)[0];
 
-    res.send(`Deleted car ${car}`);
+    res.send(`Deleted car ${deleted}`);
 });
 
 
