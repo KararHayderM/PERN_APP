@@ -1,5 +1,6 @@
 import http from "http";
 import express from "express";
+import { json } from "stream/consumers";
 
 
 const app = express();
@@ -22,29 +23,77 @@ app.get("/", (req,res) => {
 
 router.get("/", (req,res) => {
 
-    res.send("All Cars");
+    res.json(cars);
 
 });
 
+router.get("/:id", (req,res) => {
+    const id = req.params.id;
+    const car = cars.find((c) => c.id === Number(id))
+
+    if(!car) {
+        return res.status(404).send("Car not found!");
+    }
+
+    res.json(car);
+
+})
+
 router.post("/", (req, res) => {
 
-    res.send("New Car");
+    const {make,model,year,price} = req.body;
+
+    if (!make || !model || !year || !price) {
+        res.status(400).json({error:"Missing Fields"})
+    }
+
+    const newCar = {
+        id: cars.length + 1,
+        make,
+        model,
+        year: Number(year),
+        price: Number(price)
+    }
+
+    cars.push(newCar);
+    res.status(201).json(newCar)
 
 });
 
 router.put("/:id", (req,res) => {
 
-    res.send("Update Car");
+    const id = req.params.id;
+    const carIndex = cars.findIndex((c) => c.id === id);
+
+    if(carIndex === -1) {
+        res.status(404).send("Car not found!");
+    }
+
+    const {make,model,year,price} = req.body;
+
+    if(make) {cars[carIndex].make = make;}
+    if(model) {cars[carIndex].model = model;}
+    if(year) {cars[carIndex].year = Number(year);}
+    if(price) {cars[carIndex].price = Number(price);}
+
+    res.json(car[carIndex]);
 
 });
 
 router.delete("/:id", (req,res) => {
-    res.send("Delete car");
+    const id = req.params.id;
+    const carIndex = cars.findIndex((c) => c.id === Number(id))
+
+    if(carIndex === -1) {
+        return res.status(404).send("Car not found!");
+    }
+
+    cars.splice(car);
+
+    res.send(`Deleted car ${car}`);
 });
 
-router.get("/:id", (req,res) => {
-    res.send("Get car")
-})
+
 
 app.use("/api/v1/cars",router);
 app.listen(port, () => console.log(`Server is running on http://localhost:${port}`));
