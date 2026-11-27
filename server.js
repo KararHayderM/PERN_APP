@@ -1,13 +1,24 @@
 import http from "http";
 import express from "express";
 import { json } from "stream/consumers";
+import { nextTick } from "process";
 
 
 const app = express();
 const port = 3000;
 
 const router = express.Router();
+
 app.use(express.json())
+
+app.use((req,res,next) => {
+    const timestamp = new Date().toISOString();
+
+    console.log(`[${timestamp}] ${req.method} ${req.url}`);
+
+    next();
+
+})
 
 let cars = [
     {id:1, make:"Toyota", model: "Camry", year:2022, price:20000},
